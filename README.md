@@ -1,10 +1,8 @@
 START
 
-// Assume current_room, rooms dictionary (with 'item' keys), and inventory list are initialized
-// Example room entry: 'Grand Hall': {'South': 'Foyer', ..., 'item': 'Silver Lantern'}
-
+// Connected to main game loop in move.pseudo using shared current_room, rooms, inventory, target, and game_active
 WHILE game_active IS True:
-    // Display current status and room item if present
+    // Display player's current status and visible room item
     OUTPUT "You are in the " + current_room
     OUTPUT "Inventory: " + inventory
     IF 'item' IS IN rooms[current_room]:
@@ -13,29 +11,28 @@ WHILE game_active IS True:
     OUTPUT "----------------------"
 
     // Prompt player for command
-    OUTPUT "Enter your command (e.g., 'get [Item Name]'):"
+    OUTPUT "Enter your command (e.g., 'go North' or 'get Silver Lantern'):"
     INPUT user_command
-    SPLIT user_command into action and requested_item (e.g., action = 'get', requested_item = 'Silver Lantern')
+    SPLIT user_command at the first space into action and target (e.g., action = 'get', target = 'Silver Lantern')
 
-    // Validate command type
+    // Handle item collection commands and update shared inventory for the Crypt win check
     IF action == 'get':
-        // Check if the current room has an item and if it matches the player's input
-        IF 'item' IS IN rooms[current_room] AND requested_item == rooms[current_room]['item']:
-            // Check that the item is not already in the player's inventory
-            IF requested_item IS NOT IN inventory:
-                APPEND requested_item TO inventory
+        IF 'item' IS IN rooms[current_room] AND target == rooms[current_room]['item']:
+            IF target IS NOT IN inventory:
+                APPEND target TO inventory
                 REMOVE 'item' FROM rooms[current_room]
-                OUTPUT requested_item + " has been added to your inventory!"
+                OUTPUT target + " has been added to your inventory!"
             ELSE:
                 OUTPUT "You already collected that item."
             END IF
         ELSE:
-            // Item does not exist in the current room or player mistyped the item name
-            OUTPUT "Can't get " + requested_item + "! That item is not in this room."
+            OUTPUT "Can't get " + target + "! That item is not in this room."
         END IF
+    ELSE IF action == 'go':
+        // Handled by movement branch in main loop
+        PROCESS movement using target and current_room
     ELSE:
-        // Invalid command keyword
-        OUTPUT "Invalid command! Please enter 'get [Item Name]'."
+        OUTPUT "Invalid command! Please enter 'go [Direction]' or 'get [Item Name]'."
     END IF
 END WHILE
 
